@@ -44,3 +44,20 @@ body.cms-ui .blocks-widget-container .block.video center {
   align-items: flex-start;
   padding-top: 1rem;
 }
+
+/*
+ * React 18 branch of BlocksWidget: each blocks field portals its own Sidebar
+ * into #sidebar. Volto's SidebarPortal renders the settings of the selected
+ * block into the first #sidebar-properties of the page, so when any blocks
+ * field is selected show the first sidebar, not the one of the selected field.
+ */
+#sidebar > .blocks-widget-sidebar {
+  display: none;
+}
+
+#sidebar:has(> .blocks-widget-sidebar.selected)
+  > .blocks-widget-sidebar:not(
+    .blocks-widget-sidebar ~ .blocks-widget-sidebar
+  ) {
+  display: block;
+}

@@ -6,6 +6,7 @@ import isEqual from 'lodash/isEqual';
 import pick from 'lodash/pick';
 import { Form as UIForm } from 'semantic-ui-react';
 import { createPortal } from 'react-dom';
+import cx from 'classnames';
 import Sidebar from '@plone/volto/components/manage/Sidebar/Sidebar';
 import Form from '@plone/volto/components/manage/Form/Form';
 import FormFieldWrapper from '@plone/volto/components/manage/Widgets/FormFieldWrapper';
@@ -135,10 +136,16 @@ const BlocksWidget = (props) => {
       {isReactVersionAtLeast18 ? (
         <>
           {createPortal(
+            // Every blocks field keeps its own Sidebar mounted, because
+            // BlocksForm portals its Order panel into #sidebar-order. Which
+            // one is shown is decided in blocks_widget.css: Volto's
+            // SidebarPortal renders block settings into the first
+            // #sidebar-properties of the page, so the first sidebar must be
+            // the visible one, whichever field is selected.
             <div
-              style={{
-                display: currentFieldSelected === id ? 'block' : 'none',
-              }}
+              className={cx('blocks-widget-sidebar', {
+                selected: currentFieldSelected === id,
+              })}
             >
               <Sidebar />
             </div>,
