@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Portal } from 'react-portal';
 import { v4 as uuid } from 'uuid';
@@ -49,6 +56,59 @@ const normalizeBlocksData = (data, defaultBlockId) => {
   };
 };
 
+/**
+ * React 18: the blocks fields of the page share one Sidebar.
+ *
+ * Volto's SidebarPortal and BlocksForm look up #sidebar-properties and
+ * #sidebar-order by id, so with a Sidebar per blocks field they always use the
+ * first one, hidden while another field is selected. The first blocks field
+ * that mounts renders the Sidebar, which follows the selected block by itself;
+ * when that field unmounts (e.g. on a tab change) a mounted one takes over.
+ */
+const sharedSidebar = { owner: null, widgets: new Set() };
+
+const useSharedSidebar = (id) => {
+  const self = useRef({}).current;
+  const [, rerender] = useReducer((n) => n + 1, 0);
+
+  // Claimed while rendering, so that the Sidebar mounts together with the
+  // first blocks field: BlocksForm portals its Order panel into
+  // #sidebar-order right after mounting.
+  if (sharedSidebar.owner === null) {
+    sharedSidebar.owner = self;
+  }
+
+  useLayoutEffect(() => {
+    self.id = id;
+    // Takes the Sidebar over when no mounted field renders it: its owner
+    // unmounted, or claimed it in a render that React discarded. Re-rendering
+    // from a layout effect mounts it before BlocksForm portals into it.
+    self.claim = () => {
+      if (!sharedSidebar.widgets.has(sharedSidebar.owner)) {
+        sharedSidebar.owner = self;
+        rerender();
+      }
+    };
+    sharedSidebar.widgets.add(self);
+    self.claim();
+
+    return () => {
+      sharedSidebar.widgets.delete(self);
+      if (sharedSidebar.owner === self) {
+        sharedSidebar.owner = null;
+        sharedSidebar.widgets.forEach((widget) => widget.claim());
+      }
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return sharedSidebar.owner === self;
+};
+
+// Whether the selected blocks field is one of those on the page, so the
+// shared Sidebar is shown as each field's own Sidebar was.
+const isBlocksFieldOnPage = (fieldId) =>
+  [...sharedSidebar.widgets].some((widget) => widget.id === fieldId);
+
 const BlocksWidget = (props) => {
   const location = useLocation();
   const dispatch = useDispatch();
@@ -57,6 +117,7 @@ const BlocksWidget = (props) => {
   const currentFieldSelected = useSelector(
     (state) => state.blocksWidgetSelected?.value,
   );
+  const ownsSidebar = useSharedSidebar(id);
   const currentFieldSelectedRef = useRef(currentFieldSelected);
   useEffect(() => {
     // tieni la ref sempre aggiornata
@@ -134,16 +195,19 @@ const BlocksWidget = (props) => {
 
       {isReactVersionAtLeast18 ? (
         <>
-          {createPortal(
-            <div
-              style={{
-                display: currentFieldSelected === id ? 'block' : 'none',
-              }}
-            >
-              <Sidebar />
-            </div>,
-            document.getElementById('sidebar'),
-          )}
+          {ownsSidebar &&
+            createPortal(
+              <div
+                style={{
+                  display: isBlocksFieldOnPage(currentFieldSelected)
+                    ? 'block'
+                    : 'none',
+                }}
+              >
+                <Sidebar />
+              </div>,
+              document.getElementById('sidebar'),
+            )}
         </>
       ) : (
         <Portal node={document.getElementById('sidebar')}>
