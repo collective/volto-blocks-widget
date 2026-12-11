@@ -1,5 +1,12 @@
 
 
+### [3.4.13](https://github.com/collective/volto-blocks-widget/compare/v3.4.12...v3.4.13) (2026-12-11)
+
+
+### Bug Fixes
+
+* show block settings in every blocks field on React 18 ([#19](https://github.com/collective/volto-blocks-widget/issues/19)) ([e4ab785](https://github.com/collective/volto-blocks-widget/commit/e4ab785b7fd3c3d717c2f328880812943bb9b265))
+
 ### [3.4.12](https://github.com/collective/volto-blocks-widget/compare/v3.4.11...v3.4.12) (2026-11-25)
 
 
